@@ -28,6 +28,16 @@ concurrency:
   cancel-in-progress: ${{ github.ref != format('refs/heads/{0}', github.event.repository.default_branch) }}
 
 jobs:
+  # The Splunk versions CI tests come from one file in
+  # livehybrid/deploy-splunk-app-action (splunk-versions.json).
+  splunk-versions:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.v.outputs.matrix }}
+    steps:
+      - id: v
+        uses: livehybrid/deploy-splunk-app-action/splunk-versions@v1
+
   package:
     runs-on: self-hosted
     steps:
@@ -69,27 +79,11 @@ jobs:
 
       - name: Determine Version
         id: version
-        shell: bash
-        run: |
-          SHORT_COMMIT_HASH=$(git rev-parse --short HEAD)
-          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
-            TAG_VERSION=${GITHUB_REF#refs/tags/v}
-          else
-            # Branch builds: derive from the latest v* tag so artefacts never
-            # regress below the last release (match v* skips the stray 1.0.0 tag).
-            # v1.0.4-3-gabc1234 -> 1.0.4-3-gabc1234; no tag -> 0.0.0-g<hash>
-            # checkout@v5 is shallow by default; describe needs tags + ancestry
-            git fetch --unshallow --tags 2>/dev/null || git fetch --tags 2>/dev/null || true
-            DESCRIBE=$(git describe --tags --match "v*" --always 2>/dev/null || echo "")
-            if [[ "$DESCRIBE" == v* ]]; then
-              TAG_VERSION="${DESCRIBE#v}"
-            else
-              TAG_VERSION="0.0.0-g${SHORT_COMMIT_HASH}"
-            fi
-          fi
-          VERSION_WITH_HASH="${TAG_VERSION}+${SHORT_COMMIT_HASH}"
-          echo "VERSION_WITH_HASH=${VERSION_WITH_HASH}" >> $GITHUB_OUTPUT
-          echo "TAG_VERSION=${TAG_VERSION}" >> $GITHUB_OUTPUT
+        # Branch builds take the latest v* tag (git describe), so artefacts never
+        # sort below the last release: v1.0.4-3-gabc1234 -> 1.0.4-3-gabc1234.
+        uses: livehybrid/deploy-splunk-app-action/app-version@v1
+        with:
+          branch-version: describe
 
       - name: Install dependencies
         run: yarn install
@@ -125,19 +119,10 @@ jobs:
       - name: Build Splunk app
         run: yarn run build
 
-      - name: Update app version
+      - name: Package id and reload triggers
+        # What app-package does not do (it stamps the version below).
         working-directory: packages/cim-plicity/stage
         run: |
-          # Update app.conf with the calculated version (both [id] and [launcher] stanzas)
-          if [ -f "default/app.conf" ]; then
-            sed -i "s/version = .*/version = ${{ steps.version.outputs.VERSION_WITH_HASH }}/g" default/app.conf
-          fi
-          
-          # Update app.manifest version if it exists
-          if [ -f "app.manifest" ]; then
-            sed -i "s/\"version\": \".*\"/\"version\": \"${{ steps.version.outputs.VERSION_WITH_HASH }}\"/g" app.manifest
-          fi
-          
           # Update package id to match directory name without version suffix
           if [ -f "default/app.conf" ]; then
             sed -i "s/id = .*/id = cim-plicity/g" default/app.conf
@@ -178,64 +163,36 @@ jobs:
           fi
 
 
-      - name: Generate Package tarball
+      - name: Clean the stage for AppInspect
+        # What app-package does not do. Done in place on the stage, which is a
+        # build output; app-package then normalises permissions and packages it.
         shell: bash
+        working-directory: packages/cim-plicity/stage
         run: |
-          mkdir -p dist
-          if [ -d "packages/cim-plicity/stage" ]; then
-            # Create a properly named directory structure for the tarball
-            mkdir -p temp-package/cim-plicity
-            cp -r packages/cim-plicity/stage/* temp-package/cim-plicity/
-            # Some fixes to the package due to appinspect
-            rm -rf temp-package/cim-plicity/lib/sklearn/metrics/_pairwise_distances_reduction/meson.build || true
-            # Remove all .pyc files and __pycache__ directories recursively
-            find temp-package/cim-plicity -name "*.pyc" -type f -delete || true
-            find temp-package/cim-plicity -name "__pycache__" -type d -exec rm -rf {} + || true
-            # Strip hidden files/dirs (AppInspect rejects them, e.g. numpy's
-            # .f2py_f2cmap, .pytest_cache, .DS_Store); no shipped hidden file is needed
-            find temp-package/cim-plicity -name ".*" -not -name "." -exec rm -rf {} + || true
-            # bin/ must ship no compiled binaries or test files
-            find temp-package/cim-plicity/bin -name "*.so" -type f -delete || true
-            find temp-package/cim-plicity/bin -name "test_*.py" -type f -delete || true
-            # Normalise permissions before packaging (AppInspect: 755 dirs, 644 files)
-            find temp-package/cim-plicity -type d -exec chmod 755 {} + || true
-            find temp-package/cim-plicity -type f -exec chmod 644 {} + || true
-            mkdir -p dist
-            # Create tarball with proper directory structure (avoids ./ prefixes and naming issues)
-            cd temp-package
-            ucc-gen package --path cim-plicity/ -o ../dist/
-            cd ..
+          rm -r -f lib/sklearn/metrics/_pairwise_distances_reduction/meson.build
+          # Remove all .pyc files and __pycache__ directories recursively
+          find . -name "*.pyc" -type f -delete || true
+          find . -name "__pycache__" -type d -prune -exec rm -r -f {} + || true
+          # Strip hidden files/dirs (AppInspect rejects them, e.g. numpy's
+          # .f2py_f2cmap, .pytest_cache, .DS_Store); no shipped hidden file is needed
+          find . -mindepth 1 -name ".*" -prune -exec rm -r -f {} + || true
+          # bin/ must ship no compiled binaries or test files
+          find bin -name "*.so" -type f -delete || true
+          find bin -name "test_*.py" -type f -delete || true
 
-            # Cleanup
-            rm -rf temp-package
-          else
-            echo "Error: stage directory not found after build"
-            exit 1
-          fi
-
-      - name: Verify release version in the package
-        # Tag builds only. Reads the tarball; the expected version comes from the
-        # ref and git, independently of the version step.
-        if: startsWith(github.ref, 'refs/tags/v')
-        shell: bash
-        run: |
-          export WANT_VERSION="${GITHUB_REF#refs/tags/v}+$(git rev-parse --short HEAD)"
-          python3 - dist/*.tar.gz <<'PY'
-          import configparser, json, os, sys, tarfile
-          want = os.environ["WANT_VERSION"]
-          with tarfile.open(sys.argv[1]) as tar:
-              raw = tar.extractfile("cim-plicity/default/app.conf").read().decode()
-              manifest = json.load(tar.extractfile("cim-plicity/app.manifest"))
-          conf = configparser.ConfigParser(interpolation=None, strict=False)
-          conf.read_string(raw)
-          got = {"launcher.version": conf.get("launcher", "version", fallback=None),
-                 "id.version": conf.get("id", "version", fallback=None),
-                 "app.manifest": manifest["info"]["id"]["version"]}
-          print(sys.argv[1], got)
-          bad = [k for k, v in got.items() if v != want]
-          if bad:
-              sys.exit(f"package metadata is wrong for {want}: {bad}")
-          PY
+      - name: Package
+        # Stamps the version into app.conf and app.manifest (ucc-gen's timestamp
+        # [install] build is kept), normalises permissions (755 dirs, 644 files),
+        # checks any bundled certifi, writes dist/cim-plicity-<version>.tar.gz and
+        # verifies the tarball against a version recomputed from the ref and git
+        # describe, on every build (it used to be tag builds only).
+        uses: livehybrid/deploy-splunk-app-action/app-package@v1
+        with:
+          app-dir: packages/cim-plicity/stage
+          app-id: cim-plicity
+          version-with-hash: ${{ steps.version.outputs.VERSION_WITH_HASH }}
+          branch-version: describe
+          build-scheme: keep
 
       - name: Upload Package Artifact
         uses: actions/upload-artifact@v7
@@ -252,7 +209,7 @@ jobs:
   appinspect:
     name: quality-appinspect
     needs: package
-    uses: livehybrid/deploy-splunk-app-action/.github/workflows/appinspect-cli.yml@main
+    uses: livehybrid/deploy-splunk-app-action/.github/workflows/appinspect-cli.yml@v1
     with:
       tags: "cloud,future,private_victoria"
     secrets:
@@ -262,23 +219,23 @@ jobs:
     name: quality-appinspect-api
     needs:
       - appinspect
-    uses: livehybrid/deploy-splunk-app-action/.github/workflows/appinspect-api.yml@main
+    uses: livehybrid/deploy-splunk-app-action/.github/workflows/appinspect-api.yml@v1
     secrets:
       splunkbase_username: ${{ secrets.SPLUNKBASE_USERNAME }}
       splunkbase_password: ${{ secrets.SPLUNKBASE_PASSWORD }}
   
   integration-test:
     name: integration-test (splunk-docker)
-    needs: package
+    needs: [package, splunk-versions]
     # Dependabot actors get no egress/secrets; CLI AppInspect still covers them.
     if: github.actor != 'dependabot[bot]'
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
-        # 10.2 is the oldest Splunk with Python 3.13, which the handlers
-        # require; 10.0 and 10.1 run 3.9 only and are not supported.
-        splunk: ["10.2.9", "10.6.0"]
+        # 10.4 (the supported floor) and the newest 10.6; the handlers require
+        # Python 3.13, which every supported Splunk runs.
+        splunk: ${{ fromJSON(needs.splunk-versions.outputs.matrix) }}
     steps:
       - uses: actions/checkout@v7
 
@@ -300,14 +257,17 @@ jobs:
           mkdir -p integration/stage
           tar -xzf dist/*.tar.gz -C integration/stage
           test -f integration/stage/cim-plicity/default/app.conf
-          # The container's splunk uid must read the mount; throwaway copy only.
-          chmod -R 777 integration/stage/cim-plicity
 
       - name: Start Splunk (wait for health)
-        working-directory: integration
-        env:
-          SPLUNK_IMAGE_TAG: ${{ matrix.splunk }}
-        run: docker compose up -d --wait --wait-timeout 420
+        # The container's splunk uid must read the mount: 777 on this throwaway
+        # copy only.
+        uses: livehybrid/deploy-splunk-app-action/splunk-docker/start@v1
+        with:
+          version: ${{ matrix.splunk }}
+          working-directory: integration
+          app-dir: integration/stage/cim-plicity
+          app-dir-mode: "777"
+          wait-timeout: "420"
 
       - name: Run integration suite
         # Point at the suite files: integration/stage holds the extracted package,
@@ -317,14 +277,24 @@ jobs:
 
       - name: Splunk logs on failure
         if: failure()
+        uses: livehybrid/deploy-splunk-app-action/splunk-docker/logs@v1
+        with:
+          working-directory: integration
+          container: cimplicity_splunk
+          files: /opt/splunk/var/log/splunk/cim-plicity*.log
+          tail: "200"
+
+      - name: App lines in splunkd.log on failure
+        if: failure()
         run: |
-          docker exec -u splunk cimplicity_splunk sh -c 'ls -la /opt/splunk/var/log/splunk/ | grep -i cim; tail -n 200 /opt/splunk/var/log/splunk/cim-plicity*.log' || true
+          docker exec -u splunk cimplicity_splunk sh -c 'ls -la /opt/splunk/var/log/splunk/ | grep -i cim' || true
           docker exec -u splunk cimplicity_splunk sh -c 'grep -iE "cim-plicity|persistconn|ExecProcessor" /opt/splunk/var/log/splunk/splunkd.log | tail -n 150' || true
 
       - name: Tear down
         if: always()
-        working-directory: integration
-        run: docker compose down -v || true
+        uses: livehybrid/deploy-splunk-app-action/splunk-docker/teardown@v1
+        with:
+          working-directory: integration
 
   publish-gh:
     permissions:
@@ -333,4 +303,4 @@ jobs:
       - appinspect
       - quality-appinspect-api
       - integration-test
-    uses: livehybrid/deploy-splunk-app-action/.github/workflows/publish.yml@main
+    uses: livehybrid/deploy-splunk-app-action/.github/workflows/publish.yml@v1

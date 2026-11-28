@@ -1,6 +1,6 @@
 services:
   splunk:
-    image: splunk/splunk:${SPLUNK_IMAGE_TAG:-10.6.0}
+    image: splunk/splunk:${SPLUNK_IMAGE_TAG:-10.4}
     container_name: cimplicity_splunk
     hostname: splunk
     environment:

@@ -28,8 +28,8 @@ Check out the app at SplunkBase [https://splunkbase.splunk.com/app/7945](https:/
 
 ### Prerequisites
 
-- Splunk Enterprise 9.0 or later
-- Splunk 10.2 or later (the backend runs on Python 3.13)
+- Splunk Enterprise 10.4 or later (the backend runs on Python 3.13; CI tests 10.4
+  and the newest 10.6). For an older Splunk, use the last release that supported it.
 - Node.js 14+ (for development)
 
 ### Step 1: Install the App
