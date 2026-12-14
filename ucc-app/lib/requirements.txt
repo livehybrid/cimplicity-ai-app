@@ -10,4 +10,4 @@ solnlib==8.1.0
 scrubadub==2.0.1
 nltk==3.10.4
 scipy==1.18.1
-scikit-learn==1.9.1
+scikit-learn==1.10.0
