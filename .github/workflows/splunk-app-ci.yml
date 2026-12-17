@@ -6,6 +6,7 @@ on:
       - "**"
     tags:
       - "v*.*.*"
+  pull_request: {}
   workflow_dispatch: {}
   schedule:
     # Weekly re-run of main, so it never goes stale unseen against new
@@ -32,14 +33,28 @@ jobs:
   # livehybrid/deploy-splunk-app-action (splunk-versions.json).
   splunk-versions:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     outputs:
       matrix: ${{ steps.v.outputs.matrix }}
+      full: ${{ steps.f.outputs.full }}
     steps:
       - id: v
         uses: livehybrid/deploy-splunk-app-action/splunk-versions@v1
+      - id: f
+        # Full matrix on pull requests, the default branch, tags, schedule and dispatch;
+        # a push to any other branch runs unit/lint and package only (hosted minutes are capped).
+        env:
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          MAIN: refs/heads/${{ github.event.repository.default_branch }}
+        run: |
+          if [ "$EVENT" != "push" ] || [ "$REF" = "$MAIN" ] || [[ "$REF" == refs/tags/* ]]; then full=true; else full=false; fi
+          echo "full=$full" >> "$GITHUB_OUTPUT"
+          [ "$full" = true ] || echo "::notice::Branch push: unit and package only. Open a pull request for the full matrix."
 
   package:
     runs-on: self-hosted
+    timeout-minutes: 15
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
@@ -208,7 +223,8 @@ jobs:
 
   appinspect:
     name: quality-appinspect
-    needs: package
+    needs: [package, splunk-versions]
+    if: needs.splunk-versions.outputs.full == 'true'
     uses: livehybrid/deploy-splunk-app-action/.github/workflows/appinspect-cli.yml@v1
     with:
       tags: "cloud,future,private_victoria"
@@ -219,6 +235,8 @@ jobs:
     name: quality-appinspect-api
     needs:
       - appinspect
+      - splunk-versions
+    if: needs.splunk-versions.outputs.full == 'true'
     uses: livehybrid/deploy-splunk-app-action/.github/workflows/appinspect-api.yml@v1
     secrets:
       splunkbase_username: ${{ secrets.SPLUNKBASE_USERNAME }}
@@ -228,8 +246,9 @@ jobs:
     name: integration-test (splunk-docker)
     needs: [package, splunk-versions]
     # Dependabot actors get no egress/secrets; CLI AppInspect still covers them.
-    if: github.actor != 'dependabot[bot]'
+    if: github.actor != 'dependabot[bot]' && needs.splunk-versions.outputs.full == 'true'
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
