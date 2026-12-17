@@ -328,6 +328,13 @@ if sys.version_info < (3, 13):
     raise ImportError("Python 3.13 or newer is required to use this module")
 ```
 
+> **Superseded (2026-10, issue #52).** The whole app now runs on Python 3.13:
+> every `restmap.conf` stanza declares `python.required = 3.13`, and
+> `os-dependentLibraries` targets `3rdparty/linux_lib_py313`. The mixed-interpreter
+> layout weighed up below was never needed. The analysis is kept because it
+> records why the 3.9 pin existed and what it cost. Minimum platform is now
+> Splunk 10.2.
+
 **Is the Python version the blocker? Partly, and it is smaller than it looks.** `python.required`
 is set **per stanza** in `restmap.conf`, not per app, and only `pii_detection` genuinely needs 3.9:
 it is the one that imports `scrubadub` and so drags in `nltk` / `scipy` / `scikit-learn`.

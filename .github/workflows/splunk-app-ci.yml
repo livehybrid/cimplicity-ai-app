@@ -34,7 +34,11 @@ jobs:
       - name: Setup Python
         uses: actions/setup-python@v7
         with:
-          python-version: "3.9"
+          # The build python decides which wheels ucc-gen pulls into lib/, so it
+          # must match restmap's python.required (3.13, i.e. Splunk 10.2+). On 3.9
+          # pip would resolve cp39 wheels the shipped handlers cannot import.
+          # Issue #52.
+          python-version: "3.13"
 
       - name: Install UCC Framework
         # Version lives in build-requirements.txt so Dependabot bumps it (it

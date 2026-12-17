@@ -250,18 +250,18 @@
                 "version": "2024.11.6",
                 "dependencies": true,
                 "platform": "manylinux_2_17_x86_64",
-                "python_version": "3.9",
+                "python_version": "3.13",
                 "os": "linux",
-                "target": "3rdparty/linux_lib_py39"
+                "target": "3rdparty/linux_lib_py313"
             },
             {
                 "name": "numpy",
-                "version": "1.26.4",
+                "version": "2.2.6",
                 "dependencies": true,
                 "platform": "manylinux_2_17_x86_64",
-                "python_version": "3.9",
+                "python_version": "3.13",
                 "os": "linux",
-                "target": "3rdparty/linux_lib_py39"
+                "target": "3rdparty/linux_lib_py313"
             }
         ]
     }

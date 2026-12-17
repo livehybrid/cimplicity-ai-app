@@ -1,15 +1,19 @@
 splunktaucclib==8.2.0
-splunk-sdk==2.1.1
+# 3.x requires Python >= 3.13 for the whole package, so this pin and
+# restmap's python.required move together. Satisfies solnlib and splunktaucclib,
+# which both ask for splunk-sdk >= 2.0.2 with no upper bound.
+splunk-sdk==3.0.1
 solnlib==8.1.0
 # scrubadub 2.0.1 hard-depends on scikit-learn (-> scipy) and textblob (-> nltk).
-# Splunk 10.x runs persistent handlers on Python 3.9 by default (see restmap
-# python.required = 3.9), so these transitive deps MUST be pinned to their last
-# Python-3.9-compatible releases. Unpinned, pip pulls nltk 3.10 / scipy 1.18 /
-# scikit-learn 1.9 which require Python 3.10/3.11+ and fail to import on 3.9
-# (nltk 3.10 uses PEP-604 `X | None` syntax; scipy/scikit-learn drop cp39 wheels),
-# surfacing as persistconn "bad character in reply size". Keep this in lockstep
-# with python.required and build the lib with a cp39 toolchain.
+# The app targets Python 3.13 (restmap python.required = 3.13, so Splunk 10.2+),
+# so every binary dep here must ship a cp313 manylinux wheel. scipy 1.13.1 ships
+# NO cp313 wheel at all, which is why it moved; the same was true of numpy 1.26.4,
+# pinned separately in globalConfig.json os-dependentLibraries. regex,
+# scikit-learn and the pure-python packages already had cp313 wheels.
+# Keep this in lockstep with python.required and build lib/ with a cp313
+# toolchain, or the handlers die on import as persistconn
+# "bad character in reply size".
 scrubadub==2.0.1
 nltk==3.9.2
-scipy==1.13.1
+scipy==1.15.3
 scikit-learn==1.6.1

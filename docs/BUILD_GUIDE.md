@@ -19,9 +19,11 @@ cimplicity-ai-app/
 
 ## Prerequisites
 
-- **Node.js**: Version 14 or higher (recommended: 18)
+- **Node.js**: Version 22 or later (the workspaces declare `engines.node >= 22`)
 - **Yarn**: Version 1.2 or higher
-- **Python**: Version 3.9 (for backend components and UCC framework)
+- **Python**: Version 3.13 (for backend components and UCC framework). The build
+  python decides which wheels ucc-gen installs into `lib/`, so it must match
+  `python.required` in `restmap.conf`. See the supported-versions table in the README.
 - **UCC Framework**: `pip install -r build-requirements.txt && python scripts/patch_ucc_purge.py` (latest ucc-gen; the patch guards a 6.x lib-purge crash — see the script docstring)
 - **Git**: For version control
 
@@ -125,8 +127,8 @@ graph TD
 
 #### 1. Environment Setup
 - **Self-hosted runner**: The `package` job runs on a self-hosted runner
-- **Node.js 18**: Sets up Node.js with Yarn caching
-- **Python 3.9**: Required for Splunk backend components
+- **Node.js 22**: Sets up Node.js with Yarn caching
+- **Python 3.13**: Required for Splunk backend components (Splunk 10.2+)
 - **UCC Framework**: Version from `build-requirements.txt` (Dependabot-managed) + `scripts/patch_ucc_purge.py`
 - **Git**: For version determination and tagging
 

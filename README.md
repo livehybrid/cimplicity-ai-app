@@ -28,9 +28,37 @@ Check out the app at SplunkBase [https://splunkbase.splunk.com/app/7945](https:/
 
 ### Prerequisites
 
-- Splunk Enterprise 9.0 or later
-- Python 3.9 (for backend services)
-- Node.js 14+ (for development)
+#### Supported Splunk versions
+
+| Platform | Supported | Notes |
+|---|---|---|
+| Splunk Enterprise 10.2 and later | Yes | Minimum supported version |
+| Splunk Cloud Platform 10.2 and later | Yes | Victoria Experience |
+| Splunk Enterprise 10.0, 10.1 | No | No Python 3.13 interpreter |
+| Splunk Enterprise 9.x and earlier | No | No Python 3.13 interpreter |
+
+The app's REST handlers declare `python.required = 3.13`. Splunk ships the
+Python 3.13 interpreter as an opt-in runtime from **version 10.2** onwards
+(3.9 remains the platform default and LTS runtime), so 10.2 is the floor. On an
+earlier release the handlers will not start, because the interpreter they ask
+for is not present.
+
+**Running an earlier Splunk?** Releases up to and including **v1.0.12** target
+Python 3.9 and run on Splunk 9.0 and later. Download v1.0.12 from the
+[releases page](../../releases/tag/v1.0.12) and use that instead. It does not
+receive new features, so upgrading the Splunk platform is the better route where
+you have the option: Splunk 9.x is itself approaching the end of its support
+window.
+
+Python 3.13 support starts from the next minor release (v1.1.0 onwards).
+
+#### Other requirements
+
+- Python 3.13, provided by Splunk. Nothing to install separately.
+- An LLM API key (OpenRouter, OpenAI or Anthropic), or a Splunk AI Toolkit
+  connection. See [Configuration](#configuration).
+- Node.js 22 or later, for building the front end from source only. Not needed
+  to install or run a packaged release.
 
 ### Step 1: Install the App
 
