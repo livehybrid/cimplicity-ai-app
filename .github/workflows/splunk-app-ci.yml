@@ -323,3 +323,21 @@ jobs:
       - quality-appinspect-api
       - integration-test
     uses: livehybrid/deploy-splunk-app-action/.github/workflows/publish.yml@v1
+
+  publish-splunkbase:
+    # Tag runs only: needs the GitHub release (every CLI gate + integration
+    # tests) and Splunk's hosted AppInspect. Uploads stay off unless the repo
+    # variable SPLUNKBASE_PUBLISH_ENABLED=true. The compatibility list is the
+    # shared splunk-versions.json, the same file the integration matrix uses.
+    # Listing: https://splunkbase.splunk.com/app/7945
+    needs:
+      - publish-gh
+      - quality-appinspect-api
+    permissions:
+      contents: read
+    uses: livehybrid/deploy-splunk-app-action/.github/workflows/publish-splunkbase.yml@v1
+    with:
+      app_id: "7945"
+    secrets:
+      splunkbase_username: ${{ secrets.SPLUNKBASE_USERNAME }}
+      splunkbase_password: ${{ secrets.SPLUNKBASE_PASSWORD }}
