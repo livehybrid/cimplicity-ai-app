@@ -2118,30 +2118,20 @@
     use-typed-event-listener "^3.0.0"
 
 "@splunk/search-job@^3.1.0":
-  version "3.1.0"
-  resolved "https://registry.npmjs.org/@splunk/search-job/-/search-job-3.1.0.tgz"
-  integrity sha512-L2AXkZGimqdBN9A1sENWGVAD8/yzB5RNpg8ZgfBW4JCJlMKdNrAXyu69xtsvjrRuYp/gTd//65x/6AljUr4HDA==
+  version "3.1.1"
+  resolved "https://registry.yarnpkg.com/@splunk/search-job/-/search-job-3.1.1.tgz#009403a4e210eca21ac858f71f0a5bebe0d2d843"
+  integrity sha512-kjN7b4ddp2q4l0uLRGjMYDo3BPEcPDg4t2kw4Vy5LT8QGUWxv4aBXAtDwk3XMjSQUDq5R4zU+wKY13PrXA508Q==
   dependencies:
-    "@splunk/splunk-utils" "^3.1.0"
-    lodash "^4.17.14"
+    "@splunk/splunk-utils" "^4.2.0"
+    lodash "^4.18.1"
     rxjs "^5.4.2"
 
-"@splunk/splunk-utils@^3.1.0":
-  version "3.2.0"
-  resolved "https://registry.npmjs.org/@splunk/splunk-utils/-/splunk-utils-3.2.0.tgz"
-  integrity sha512-cysY2Tm+JznegFDCMPC+SvuJPVB0elMiVKqldKkQGwreZaGXRGFYJsEeWadWglDZ3f36xDtFuNwZkCDth+29lw==
+"@splunk/splunk-utils@^4.0.1", "@splunk/splunk-utils@^4.2.0":
+  version "4.2.0"
+  resolved "https://registry.yarnpkg.com/@splunk/splunk-utils/-/splunk-utils-4.2.0.tgz#2f4f23523c1b0a81fb3f8c73f922d87c4416c230"
+  integrity sha512-ahQlLJfVZlyHHH0ptpUYgd8LblqIMpvftMnoh6ekNOpk7EM3uYna513jIyYEqDAs0OyaJOlG58CLbND0JIzBqg==
   dependencies:
-    "@splunk/ui-utils" "^1.8.0"
-    lodash "^4.17.14"
-    querystring "^0.2.1"
-    scriptjs "^2.5.8"
-
-"@splunk/splunk-utils@^4.0.1":
-  version "4.0.1"
-  resolved "https://registry.yarnpkg.com/@splunk/splunk-utils/-/splunk-utils-4.0.1.tgz#c11a73f93bba2b4422541daab47725a0e51f985f"
-  integrity sha512-BsFKoetTEE7tQGXAbRiikQcrfuOfoPFCpsvc3rfVe1HdB2go5XtcH/A5VMGsZ/HiP6Av0ZARfVsFPYmZKj4D5Q==
-  dependencies:
-    "@splunk/ui-utils" "^1.14.0"
+    "@splunk/ui-utils" "^1.15.0"
     lodash "^4.18.1"
     scriptjs "^2.5.8"
 
@@ -2163,10 +2153,18 @@
     colorjs.io "^0.6.1"
     lodash "^4.18.1"
 
-"@splunk/ui-utils@^1.12.0", "@splunk/ui-utils@^1.14.0", "@splunk/ui-utils@^1.14.1", "@splunk/ui-utils@^1.8.0":
+"@splunk/ui-utils@^1.12.0", "@splunk/ui-utils@^1.14.0", "@splunk/ui-utils@^1.14.1":
   version "1.14.1"
   resolved "https://registry.yarnpkg.com/@splunk/ui-utils/-/ui-utils-1.14.1.tgz#0862110b04155e1e2495ecab646d62e6cd2de3f9"
   integrity sha512-sr67renHKlIPkTtNAJ1Eg3dP2+/4kQU4oK+Csuwm0aakMWtEqccODij1gLtdYXJihkNdtxfTCMqNcMwe/NN2cA==
+  dependencies:
+    keycode "^2.1.9"
+    lodash "^4.18.1"
+
+"@splunk/ui-utils@^1.15.0":
+  version "1.16.0"
+  resolved "https://registry.yarnpkg.com/@splunk/ui-utils/-/ui-utils-1.16.0.tgz#9ee5ada2482c095e38e2195bad5a07fdc03cdeb7"
+  integrity sha512-vD4zm2F/tuQ+hGd1qlI6wiKMB4D70MtmVLuM/VxLfGy5Bzs9bI0gksE44n5o8FXQJD4gSrYBJ8izhMzhlojnTQ==
   dependencies:
     keycode "^2.1.9"
     lodash "^4.18.1"
@@ -8725,11 +8723,6 @@ qs@^6.4.0:
   integrity sha512-YWWTjgABSKcvs/nWBi9PycY/JiPJqOD4JA6o9Sej2AtvSGarXxKC3OQSk4pAarbdQlKAh5D4FCQkJNkW+GAn3w==
   dependencies:
     side-channel "^1.1.0"
-
-querystring@^0.2.1:
-  version "0.2.1"
-  resolved "https://registry.npmjs.org/querystring/-/querystring-0.2.1.tgz"
-  integrity sha512-wkvS7mL/JMugcup3/rMitHmd9ecIGd2lhFhK9N3UUQ450h66d1r3Y9nvXzQAW1Lq+wyx61k/1pfKS5KuKiyEbg==
 
 queue-microtask@^1.2.2:
   version "1.2.3"
