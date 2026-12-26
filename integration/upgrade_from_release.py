@@ -175,18 +175,22 @@ def _stanza(splunk, name):
 def _stored_key(splunk):
     """The API key as splunkd's credential store holds it, or None. UCC keeps one credential
     per settings stanza (realm + ai_configuration), its clear text a JSON object of the
-    encrypted fields."""
+    encrypted fields; solnlib may split a long one over several entries whose user names
+    carry a `splunk_cred_sep` suffix."""
     st, body = splunk.get(PASSWORDS, count=0)
     assert st == 200, f"listing the credential store -> {st}: {body[:300]}"
-    for entry in _loads(body)["entry"]:
-        content = entry["content"]
-        if content.get("realm") == REALM and content.get("username") == "ai_configuration":
-            clear = content.get("clear_password")
-            try:
-                return json.loads(clear)["api_key"]
-            except (TypeError, ValueError, KeyError):
-                return clear
-    return None
+    parts = sorted((e["content"].get("username") or "", e["content"].get("clear_password") or "")
+                   for e in _loads(body)["entry"]
+                   if e["content"].get("realm") == REALM
+                   and (e["content"].get("username") or "").startswith("ai_configuration"))
+    if not parts:
+        seen = sorted((e["content"].get("realm"), e["content"].get("username")) for e in _loads(body)["entry"])
+        return f"<no credential for {REALM}; the store holds {seen}>"
+    clear = "".join(p for _, p in parts)
+    try:
+        return json.loads(clear)["api_key"]
+    except (TypeError, ValueError, KeyError):
+        return "<unparseable credential>"
 
 
 def _snapshot(splunk):
