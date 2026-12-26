@@ -74,8 +74,8 @@ def test_positive_control_every_key_really_left_the_app(secrets):
 
 
 def test_positive_control_the_file_scan_can_see_the_apps_log_lines(secrets):
-    # The app logs the model it calls; the same scan must find that line.
-    assert any(p.endswith("cim-plicity.log") for p in _grep(MODEL, LOG_DIR)), "scan cannot see cim-plicity.log"
+    # The app logs the endpoint it calls; the same scan must find that line.
+    assert any(p.endswith("cim-plicity.log") for p in _grep(ENDPOINT, LOG_DIR)), "scan cannot see cim-plicity.log"
 
 
 def test_no_key_in_any_splunk_log_file(secrets):
@@ -98,7 +98,7 @@ def _search(splunk, spl):
 def test_no_key_in_any_indexed_event(splunk, secrets):
     # The app's logs are indexed into _internal; wait until the lines from this run are
     # there (the positive control), then look for the keys.
-    control = f'search index=_internal source=*cim-plicity.log "{MODEL}"'
+    control = f'search index=_internal source=*cim-plicity.log "mockllm:8080"'
     deadline = time.time() + 180
     while time.time() < deadline and not _search(splunk, control):
         time.sleep(5)
