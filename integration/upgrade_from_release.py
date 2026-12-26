@@ -174,8 +174,8 @@ def _stanza(splunk, name):
 
 def _stored_key(splunk):
     """The API key as splunkd's credential store holds it, or None. UCC keeps one credential
-    per settings stanza (realm + ai_configuration), its clear text a JSON object of the
-    encrypted fields; solnlib may split a long one over several entries whose user names
+    per encrypted field of a settings stanza (realm + ai_configuration), its clear text the value
+    (or a JSON object of the encrypted fields); solnlib may split a long one over several entries whose user names
     carry a `splunk_cred_sep` suffix."""
     st, body = splunk.get(PASSWORDS, count=0)
     assert st == 200, f"listing the credential store -> {st}: {body[:300]}"
@@ -188,9 +188,10 @@ def _stored_key(splunk):
         return f"<no credential for {REALM}; the store holds {seen}>"
     clear = "".join(p for _, p in parts)
     try:
-        return json.loads(clear)["api_key"]
-    except (TypeError, ValueError, KeyError):
-        return "<unparseable credential>"
+        parsed = json.loads(clear)
+    except ValueError:
+        return clear  # the key itself
+    return parsed.get("api_key") if isinstance(parsed, dict) else clear
 
 
 def _snapshot(splunk):
