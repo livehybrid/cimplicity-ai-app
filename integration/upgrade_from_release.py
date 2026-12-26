@@ -186,7 +186,8 @@ def _stored_key(splunk):
     if not parts:
         seen = sorted((e["content"].get("realm"), e["content"].get("username")) for e in _loads(body)["entry"])
         return f"<no credential for {REALM}; the store holds {seen}>"
-    clear = "".join(p for _, p in parts)
+    # solnlib ends each stored value with a "``splunk_cred_sep``" marker.
+    clear = "".join(p for _, p in parts).split("``splunk_cred_sep``")[0]
     try:
         parsed = json.loads(clear)
     except ValueError:
