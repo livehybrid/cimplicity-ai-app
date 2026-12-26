@@ -47,8 +47,8 @@ PASSWORDS = f"/servicesNS/nobody/{APP}/storage/passwords"
 KEY = "mock-ok-upgrade-" + uuid.uuid4().hex
 LOGLEVEL = "DEBUG"  # not the default (INFO), so a lost setting shows
 MARKER = "UPGRADE-GUIDANCE-MARKER-91c4"
-GUIDANCE = (MARKER + " Map each field. Model: {cim_model}. Available: {available_cim_fields}. "
-            "Fields: {extracted_fields}.")
+GUIDANCE = (MARKER + " Map each field. Model: {cim_model}. Available: {available_cim_fields}.\n"
+            "Extracted fields from the log data:\n{extracted_fields}\nYour instructions are: map them.")
 FIELDS = [{"name": "user", "value": "john"}, {"name": "client_ip", "value": "10.1.2.3"}]
 
 
@@ -173,12 +173,20 @@ def _stanza(splunk, name):
 
 
 def _stored_key(splunk):
-    """The API key as splunkd's credential store holds it (clear_password), or None."""
-    name = urllib.parse.quote(f"{REALM}:ai_configuration:", safe="")
-    st, body = splunk.get(f"{PASSWORDS}/{name}")
-    if st != 200:
-        return None
-    return _loads(body)["entry"][0]["content"].get("clear_password")
+    """The API key as splunkd's credential store holds it, or None. UCC keeps one credential
+    per settings stanza (realm + ai_configuration), its clear text a JSON object of the
+    encrypted fields."""
+    st, body = splunk.get(PASSWORDS, count=0)
+    assert st == 200, f"listing the credential store -> {st}: {body[:300]}"
+    for entry in _loads(body)["entry"]:
+        content = entry["content"]
+        if content.get("realm") == REALM and content.get("username") == "ai_configuration":
+            clear = content.get("clear_password")
+            try:
+                return json.loads(clear)["api_key"]
+            except (TypeError, ValueError, KeyError):
+                return clear
+    return None
 
 
 def _snapshot(splunk):
@@ -251,7 +259,7 @@ def test_the_release_was_configured_and_working(upgrade):
     assert snap["logging"] == LOGLEVEL and snap["prompt"] == GUIDANCE, snap
     assert snap["stored_key"] == KEY, "the release did not keep the key in the credential store"
     status, payload = upgrade["release_call"]
-    assert status == 200 and isinstance(payload, list), payload
+    assert status == 200 and isinstance(payload, list) and payload, payload
     sent = upgrade["release_sent"]
     assert [r["authorization"] for r in sent] == ["Bearer " + KEY], sent  # control for the mock's request log
 
