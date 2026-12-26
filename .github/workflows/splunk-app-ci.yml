@@ -220,6 +220,11 @@ jobs:
           runtime-python: "3.13"
           check-vendored-python: require
 
+      - name: Every REST handler declares python.required = 3.13
+        # require-python above only looks at admin_external stanzas; this one reads the
+        # shipped restmap.conf for every handler, the persistent script: ones included.
+        run: python3 tests/ci/check_restmap_python.py dist/cim-plicity-*.tar.gz 3.13
+
       - name: Upload Package Artifact
         uses: actions/upload-artifact@v7
         with:
