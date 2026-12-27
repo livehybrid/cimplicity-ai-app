@@ -53,7 +53,7 @@ jobs:
           [ "$full" = true ] || echo "::notice::Branch push: unit and package only. Open a pull request for the full matrix."
 
   package:
-    runs-on: self-hosted
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - name: Checkout code
