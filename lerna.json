@@ -1,11 +1,5 @@
 {
-  "lerna": "2.0.0",
-  "commands": {
-    "publish": {
-      "ignore": ["*.md"]
-    }
-  },
-  "npmClient": "yarn",
-  "useWorkspaces": true
+  "$schema": "node_modules/lerna/schemas/lerna-schema.json",
+  "version": "independent",
+  "npmClient": "yarn"
 }
-
