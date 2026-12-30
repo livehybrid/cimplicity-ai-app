@@ -316,6 +316,21 @@ jobs:
           MOCK_LLM_URL_IN_SPLUNK: http://mockllm:8080
         run: python -m pytest integration/test_app_live.py integration/test_bugfixes_live.py integration/test_develop_live.py integration/test_mock_llm_e2e.py integration/test_zz_log_hygiene.py -v -ra
 
+      # Browser smoke tests of the main page and the Configuration page, on the same
+      # Splunk (after pytest, so neither suite sees the other's changes; before the
+      # upgrade test, which swaps the app). Not a substitute for a person's click test.
+      - name: Browser tests (Playwright)
+        if: ${{ !cancelled() }}
+        uses: livehybrid/deploy-splunk-app-action/playwright@v1
+        env:
+          SPLUNK_WEB_URL: http://localhost:8000
+          SPLUNK_MGMT_URL: https://localhost:8089
+          SPLUNK_USER: admin
+          SPLUNK_PASSWORD: Changeme1!
+        with:
+          ucc-helpers: ucc/ucc-helpers.js
+          artifact-name: e2e-results-${{ matrix.splunk }}
+
       # Not collected by the run above: it swaps the app under Splunk and restarts it twice.
       # The latest GitHub release is installed and configured through its own handlers (AI
       # tab with an API key, Logging tab, a custom prompt), then this build (a second unpack
