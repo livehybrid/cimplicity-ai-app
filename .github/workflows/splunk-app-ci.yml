@@ -316,6 +316,27 @@ jobs:
           MOCK_LLM_URL_IN_SPLUNK: http://mockllm:8080
         run: python -m pytest integration/test_app_live.py integration/test_bugfixes_live.py integration/test_develop_live.py integration/test_mock_llm_e2e.py integration/test_zz_log_hygiene.py -v -ra
 
+      # Not collected by the run above: it swaps the app under Splunk and restarts it twice.
+      # The latest GitHub release is installed and configured through its own handlers (AI
+      # tab with an API key, Logging tab, a custom prompt), then this build (a second unpack
+      # of the same dist tarball) over it.
+      - name: Upgrade from the latest release
+        # Also after a red suite, so one run says whether an upgrade works.
+        if: ${{ !cancelled() }}
+        env:
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_TOKEN: ${{ github.token }}
+          MOCK_LLM_URL: http://127.0.0.1:8083
+          MOCK_LLM_URL_IN_SPLUNK: http://mockllm:8080
+          NEW_BUILD: new-build/cim-plicity
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -r -f new-build && mkdir -p new-build
+          tar -xzf dist/*.tar.gz -C new-build
+          test -f new-build/cim-plicity/default/app.conf
+          python -m pytest integration/upgrade_from_release.py -v -ra
+
       - name: Splunk logs on failure
         if: failure()
         uses: livehybrid/deploy-splunk-app-action/splunk-docker/logs@v1
