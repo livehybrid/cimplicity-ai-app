@@ -33,3 +33,5 @@ integration/stage/
 !ucc-app/appserver/static/js/build/
 !ucc-app/appserver/static/js/build/custom/
 !ucc-app/appserver/static/js/build/custom/*.js
+__pycache__/
+*.pyc

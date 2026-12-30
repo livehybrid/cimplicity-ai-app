@@ -308,13 +308,20 @@ jobs:
         # Point at the suite files: integration/stage holds the extracted package,
         # whose vendored libs ship their own test files. Order matters:
         # test_bugfixes_live.py stores and removes an API key, so it runs second.
-        run: python -m pytest integration/test_app_live.py integration/test_bugfixes_live.py integration/test_develop_live.py -v -ra
+        # test_mock_llm_e2e.py runs the AI handlers against integration/mock/mock_llm.py;
+        # test_zz_log_hygiene.py runs last and looks for the keys it used in every log,
+        # index and conf file.
+        env:
+          MOCK_LLM_URL: http://127.0.0.1:8083
+          MOCK_LLM_URL_IN_SPLUNK: http://mockllm:8080
+        run: python -m pytest integration/test_app_live.py integration/test_bugfixes_live.py integration/test_develop_live.py integration/test_mock_llm_e2e.py integration/test_zz_log_hygiene.py -v -ra
 
       - name: Splunk logs on failure
         if: failure()
         uses: livehybrid/deploy-splunk-app-action/splunk-docker/logs@v1
         with:
           working-directory: integration
+          services: splunk mockllm
           container: cimplicity_splunk
           files: /opt/splunk/var/log/splunk/cim-plicity*.log
           tail: "200"
