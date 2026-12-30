@@ -78,6 +78,10 @@ jobs:
           # regex) for THIS interpreter.
           python-version: "3.13"
 
+      - name: Runtime libraries are pinned or capped
+        # tests/ci/check_lib_caps.py: no vendored library rides a floor-only specifier.
+        run: python3 tests/ci/check_lib_caps.py
+
       - name: Install UCC Framework
         # Version lives in build-requirements.txt so Dependabot bumps it (it
         # never touches run: lines). ucc-gen 6.x has an unguarded os.remove()
@@ -208,6 +212,18 @@ jobs:
           version-with-hash: ${{ steps.version.outputs.VERSION_WITH_HASH }}
           branch-version: describe
           build-scheme: keep
+          # Every python REST handler must carry python.required = 3.13 and
+          # python.version = python3 (a handler without it runs on Splunk's older
+          # default Python and dies importing the cp313 libraries), and no vendored
+          # library may exclude 3.13 or ship a compiled extension for another Python.
+          require-python: "3.13"
+          runtime-python: "3.13"
+          check-vendored-python: require
+
+      - name: Every REST handler declares python.required = 3.13
+        # require-python above only looks at admin_external stanzas; this one reads the
+        # shipped restmap.conf for every handler, the persistent script: ones included.
+        run: python3 tests/ci/check_restmap_python.py dist/cim-plicity-*.tar.gz 3.13
 
       - name: Upload Package Artifact
         uses: actions/upload-artifact@v7
