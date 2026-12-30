@@ -235,7 +235,7 @@ const FieldExtraction = ({
         try {
             const jsonData = JSON.parse(safeSample);
             newFields = Object.entries(jsonData).map(([k, v]) => ({ 
-                name: k, 
+                name: k.toLowerCase(), 
                 type: inferFieldType(v), 
                 value: String(v), 
                 confidence: 0.95, 

@@ -526,7 +526,7 @@ const DataInputStep = ({ onDataSubmit }) => {
                             <Button
                                 appearance="primary"
                                 onClick={handlePasteSubmit}
-                                disabled={!pasteContent.trim()}
+                                
                                 style={{ marginTop: 12 }}
                             >
                                 Use Pasted Text

@@ -56,7 +56,7 @@
                         },
                         {
                             "type": "text",
-                            "label": "LLM API Endpoint",
+                            "label": "LLM endpoint",
                             "field": "api_endpoint",
                             "help": "e.g. https://openrouter.ai/api/v1/chat/completions Required when the backend is Direct.",
                             "required": false,
@@ -76,7 +76,7 @@
                             "field": "api_key",
                             "help": "API key Required when the backend is Direct.",
                             "required": false,
-                            "encrypted": true,
+                            "encrypted": false,
                             "validators": [
                                 {
                                     "type": "string",
@@ -227,7 +227,7 @@
                 },
                 {
                     "type": "loggingTab",
-                    "field": "log_level"
+                    "field": "loglevel"
                 }
             ],
             "title": "Configuration",
