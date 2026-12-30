@@ -69,16 +69,6 @@ test('main page draws the stepper and step 1 with no app errors', async ({ page 
     server.assertNone();
 });
 
-test('the guidance panel reports the CIM app the way splunkd does', async ({ page }) => {
-    // splunkd, asked directly: is Splunk_SA_CIM installed on this Splunk?
-    const r = await rest.get('/services/apps/local/Splunk_SA_CIM');
-    const installed = r.status === 200;
-    await openMain(page);
-    const warning = page.getByText('Splunk_SA_CIM is not installed (or not readable)');
-    if (installed) await expect(page.getByText(/installed on this search head \(Splunk_SA_CIM/)).toBeVisible();
-    else await expect(warning).toBeVisible();
-});
-
 test('From Splunk lists the indexes splunkd has', async ({ page }) => {
     const errs = ucc.watchAppErrors(page, APP);
     await openMain(page);
@@ -94,7 +84,7 @@ test('From Splunk lists the indexes splunkd has', async ({ page }) => {
     errs.assertNone();
 });
 
-test('a JSON template moves to Field Extraction and Auto Detect lists its fields', async ({ page }) => {
+test('a JSON template moves to Field Extraction, Auto Detect lists its fields and CIM Mapping opens', async ({ page }) => {
     const errs = ucc.watchAppErrors(page, APP);
     const server = watchServerErrors(page);
     await openMain(page);
@@ -114,7 +104,16 @@ test('a JSON template moves to Field Extraction and Auto Detect lists its fields
         await expect(row, `field ${name}`).toHaveCount(1);
         await expect(row).toContainText(value);
     }
-    // Step 1 can be revisited; step 3 cannot be skipped to.
+
+    // On to CIM Mapping (no AI call): its guidance says whether Splunk_SA_CIM is
+    // installed, which must agree with splunkd asked directly.
+    await page.getByRole('button', { name: 'Continue to Mapping' }).click();
+    await expect(stepButton(page, 'CIM Mapping')).toHaveAttribute('aria-current', 'step');
+    const cim = await rest.get('/services/apps/local/Splunk_SA_CIM');
+    if (cim.status === 200) await expect(page.getByText(/installed on this search head \(Splunk_SA_CIM/)).toBeVisible();
+    else await expect(page.getByText('Splunk_SA_CIM is not installed (or not readable)')).toBeVisible();
+
+    // Earlier steps can be revisited.
     await stepButton(page, 'Data Input').click();
     await expect(page.getByText('Step 1: Provide Sample Data')).toBeVisible();
     errs.assertNone();
