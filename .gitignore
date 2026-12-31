@@ -35,3 +35,10 @@ integration/stage/
 !ucc-app/appserver/static/js/build/custom/*.js
 __pycache__/
 *.pyc
+
+# Playwright (e2e/ has its own npm lockfile; the root uses yarn)
+!e2e/package-lock.json
+e2e/node_modules/
+e2e/e2e-results/
+# Shared UCC page helpers, installed in CI by livehybrid/deploy-splunk-app-action/playwright
+e2e/ucc/ucc-helpers.js
