@@ -64,6 +64,9 @@ def test_endpoint_model_and_auth_come_from_settings():
     assert body["model"] == "anthropic/claude-sonnet-5"
     assert sink["headers"]["Authorization"] == "Bearer sk-test"
     assert sink["headers"]["X-Title"] == "Cim-plicity"
+    assert sink["headers"]["X-OpenRouter-Title"] == "Cim-plicity"
+    assert sink["headers"]["X-OpenRouter-App-Visibility"] == "hidden"
+    assert sink["headers"]["HTTP-Referer"] == "https://aios.livehybrid.com/cimplicity"
     # json_object keeps the provider from wrapping the reply in prose.
     assert body["response_format"] == {"type": "json_object"}
     assert body["messages"] == [{"role": "user", "content": "hello"}]
