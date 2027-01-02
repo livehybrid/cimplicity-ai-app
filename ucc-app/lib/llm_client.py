@@ -49,7 +49,7 @@ DEFAULT_TIMEOUT = (10, 120)
 # back at ~1.7 KB, roughly 450 tokens) while still bounding a runaway completion.
 DEFAULT_MAX_TOKENS = 4000
 
-REFERER = "https://github.com/livehybrid/cimplicity-ai-onboarding"
+REFERER = "https://aios.livehybrid.com/cimplicity"
 
 # ai_configuration.backend. "direct" keeps today's behaviour and is the default,
 # so an existing install is untouched by the Toolkit work landing.
@@ -124,6 +124,9 @@ def complete(settings, prompt, title, timeout=DEFAULT_TIMEOUT,
             url=endpoint,
             headers={"Authorization": "Bearer %s" % api_key,
                      "X-Title": title,
+                     "X-OpenRouter-Title": title,
+                     # On the first call with this Referer, or OpenRouter lists the app publicly.
+                     "X-OpenRouter-App-Visibility": "hidden",
                      "HTTP-Referer": REFERER,
                      "Content-Type": "application/json"},
             data=json.dumps(body),
