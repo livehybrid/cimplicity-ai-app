@@ -23,5 +23,8 @@
   },
   "dependencies": {
     "@splunk/splunk-utils": "^4.0.1"
+  },
+  "resolutions": {
+    "parse5": "^8.1.1"
   }
 }
